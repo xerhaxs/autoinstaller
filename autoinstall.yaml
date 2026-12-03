@@ -10,8 +10,14 @@ autoinstall:
   # --- Network ---
   network:
     version: 2
+    # Let NetworkManager manage the connection (as on a normal desktop install);
+    # otherwise the wired connection shows up as "unmanaged" in the GNOME settings
+    renderer: NetworkManager
     ethernets:
-      eth0:
+      # Ubuntu names network cards e.g. enp3s0 – "eth0" would never match
+      wired:
+        match:
+          name: "en*"
         dhcp4: true
         dhcp6: false
 
@@ -20,7 +26,7 @@ autoinstall:
     hostname: UbuntuLaptop
     username: azubi
     realname: "Azubi"
-    # Generate password hash with: mkpasswd --method=yescrypt
+    # SHA-512 password hash ($6$...). Generate a new one with: mkpasswd --method=sha-512
     password: "$6$XzcAQQzOQ3r5ktQx$Om39t3IwvW8.NMf3vscQ4KuqtZB6XIjbyw1wbLKHnX.4LXySn9lW6hSG0Y3EgAfgqnGWR6TqTN07d6goJzBPJ0"
 
   # --- Desktop Source ---
@@ -32,7 +38,9 @@ autoinstall:
   storage:
     layout:
       name: direct
-      sizing-policy: all
+      # Install on the largest disk (the internal SSD), never on the USB sticks
+      match:
+        size: largest
 
   # --- Late Commands (Post-Installation) ---
   late-commands:
@@ -49,6 +57,9 @@ autoinstall:
 
     # Install hardware and I2C tools
     - curtin in-target --target=/target -- apt-get install -y i2c-tools libgpiod2
+
+    # FUSE 2 is required to start AppImages (Arduino IDE) on Ubuntu 24.04
+    - curtin in-target --target=/target -- apt-get install -y libfuse2t64
 
     # Install multimedia
     - curtin in-target --target=/target -- apt-get install -y vlc
@@ -71,12 +82,10 @@ autoinstall:
     - curtin in-target --target=/target -- chown azubi:azubi /opt/arduino-ide.AppImage
 
     # Create Arduino IDE desktop shortcut using printf
-    - curtin in-target --target=/target -- bash -c "printf '[Desktop Entry]\nName=Arduino IDE\nExec=/opt/arduino-ide.AppImage\nIcon=arduino\nType=Application\nCategories=Development;\n' > /usr/share/applications/arduino-ide.desktop"
+    - curtin in-target --target=/target -- bash -c "printf '[Desktop Entry]\nName=Arduino IDE\nExec=/opt/arduino-ide.AppImage --no-sandbox\nIcon=arduino\nType=Application\nCategories=Development;\n' > /usr/share/applications/arduino-ide.desktop"
 
-    # Install Raspberry Pi Imager via official apt repository
-    - curtin in-target --target=/target -- bash -c "curl -fsSL https://archive.raspberrypi.com/debian/raspberrypi.gpg.key | gpg --dearmor -o /etc/apt/keyrings/raspberrypi.gpg"
-    - curtin in-target --target=/target -- bash -c "echo 'deb [signed-by=/etc/apt/keyrings/raspberrypi.gpg] https://archive.raspberrypi.com/debian/ bookworm main' > /etc/apt/sources.list.d/raspberrypi.list"
-    - curtin in-target --target=/target -- apt-get update -y
+    # Install Raspberry Pi Imager from the Ubuntu repository (universe)
+    # (Mixing in the Debian bookworm repository of Raspberry Pi can break Ubuntu packages)
     - curtin in-target --target=/target -- apt-get install -y rpi-imager
 
     # Install German language packs
@@ -88,6 +97,9 @@ autoinstall:
     # Add azubi to sudo and adm groups (password required for sudo)
     - curtin in-target --target=/target -- usermod -aG sudo azubi
     - curtin in-target --target=/target -- usermod -aG adm azubi
+
+    # Add azubi to dialout group (required to upload sketches to the Arduino via USB)
+    - curtin in-target --target=/target -- usermod -aG dialout azubi
 
     # Disable Apport crash reporter
     - curtin in-target --target=/target -- systemctl disable apport

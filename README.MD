@@ -12,8 +12,8 @@ workshop and sets up a ready-to-use development environment.
 |---|---|
 | **IDE & Editors** | Visual Studio Code, Arduino IDE |
 | **Programming** | Python 3, pip, venv, build-essential, Java 17 |
-| **Python Libraries** | Adafruit CircuitPython DHT (in venv) |
-| **Hardware Tools** | i2c-tools, libgpiod2 |
+| **Python Libraries** | Adafruit CircuitPython DHT (system-wide, `--break-system-packages`) |
+| **Hardware Tools** | i2c-tools, libgpiod2, libfuse2t64 (for AppImages) |
 | **Office & Browser** | LibreOffice (DE), Firefox |
 | **Multimedia** | VLC |
 | **Utilities** | git, curl, wget, htop, vim, nano, net-tools |
@@ -50,8 +50,21 @@ workshop and sets up a ready-to-use development environment.
 
 ### 4. Select the autoinstall.yaml
 
-- In the installer, navigate to the **Autoinstall** option.
-- When prompted, select the `autoinstall.yaml` from the second USB stick.
+The installer does not offer a file chooser – it expects the **location** of the
+file as a URL. A local `file://` path works.
+
+- In the Live session, open **Files** and click on the second USB stick once so
+  that it gets mounted. It appears under `/media/ubuntu/<LABEL>/`
+  (`<LABEL>` is the name of the stick, e.g. `/media/ubuntu/AUTOINSTALL/`).
+- In the installer, choose **Automated installation** when asked for the
+  type of installation.
+- Enter the path to the file, e.g.
+  `file:///media/ubuntu/AUTOINSTALL/autoinstall.yaml`
+
+> 💡 Alternative without a second stick: If the boot stick was created with
+> **Rufus** (ISO mode, writable FAT32 partition), copy `autoinstall.yaml` to the
+> root directory of the boot stick. The installer then finds the file on its own.
+> This does not work with Balena Etcher, which creates a read-only stick.
 
 ### 5. Wait for the installation to complete
 
@@ -64,9 +77,12 @@ workshop and sets up a ready-to-use development environment.
 
 ## Notes
 
-> ⚠️ **The entire primary disk will be wiped and formatted without any prompt.**
-> Make sure only the target SSD and the boot USB stick are connected during
-> installation to avoid accidental data loss.
+> ⚠️ **The largest disk (the internal SSD) will be wiped and formatted without any prompt.**
+> Only the target SSD and the two USB sticks (each smaller than the SSD) may be
+> connected during installation to avoid accidental data loss.
+
+> ℹ️ The user `azubi` is added to the groups `sudo`, `adm` and `dialout`.
+> `dialout` is required to upload sketches to an Arduino via USB.
 
 > ⚠️ **An active internet connection via ethernet cable is required** during
 > installation, as software packages and Snaps are downloaded during the
